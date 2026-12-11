@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manage Sarees - Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1a2b;--muted:#6b6478;--line:#ebe6ef;--bg:#fff;--soft:#f7f4f9;--teal:#0f6b6e;--gold:#e0a400;--rose:#b3123c;--green:#1f9d55}
+*{box-sizing:border-box}body{margin:0;font-family:Mukta,system-ui,sans-serif;color:var(--ink);background:var(--soft)}
+button,input,select,textarea{font:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--teal);color:#fff;display:flex;gap:12px;align-items:center;padding:12px 4vw;flex-wrap:wrap}
+.logo{font-family:"Yeseva One",serif;font-size:1.4rem}
+.nav{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nav a,.nav button{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.9rem}
+.nav button.primary{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}
+main{max-width:1100px;margin:20px auto;padding:0 4vw 60px}
+.tabs{display:flex;gap:10px;margin-bottom:18px}
+.tabs button{border:1px solid var(--line);background:#fff;padding:8px 18px;border-radius:8px;cursor:pointer;font-weight:600}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);display:none;z-index:60}
+.toast.ok{background:var(--green)}.toast.err{background:var(--rose)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{background:#fff;border-radius:10px;border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:3/4;background:#eee;background-size:cover;background-position:center;position:relative;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.9rem}
+.badge{position:absolute;top:8px;left:8px;background:rgba(29,26,43,.8);color:#fff;font-size:.75rem;padding:2px 8px;border-radius:4px}
+.badge.out{background:var(--rose)}
+.cbody{padding:12px;flex:1;display:flex;flex-direction:column;gap:4px}
+.cname{font-weight:700;line-height:1.25}.cmeta{color:var(--muted);font-size:.85rem}.cprice{font-weight:700;font-size:1.1rem}
+.cacts{display:flex;gap:8px;margin-top:auto;padding-top:10px}
+.cacts button{flex:1;padding:7px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;font-size:.85rem}
+.cacts button.edit{background:var(--teal);color:#fff;border-color:var(--teal)}
+.cacts button.del{color:var(--rose);border-color:#f2c6d0}
+.modal{position:fixed;inset:0;background:rgba(20,16,30,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.open{display:flex}
+.box{background:#fff;border-radius:12px;max-width:600px;width:100%;max-height:92vh;overflow:auto;padding:22px;position:relative}
+.x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:1.6rem;cursor:pointer}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:10px}.field label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px}
+.field input,.field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.preview-wrap{display:flex;gap:14px;align-items:center;background:var(--soft);padding:12px;border-radius:8px;margin-bottom:12px}
+.preview{width:84px;height:112px;border-radius:6px;background:#e3dde8;background-size:cover;background-position:center;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:var(--muted);text-align:center}
+.btn{width:100%;border:0;border-radius:8px;padding:11px;font-weight:700;cursor:pointer;background:var(--teal);color:#fff;font-size:1rem}
+.btn:disabled{opacity:.5}
+table.orders{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line);font-size:.9rem}
+table.orders th,table.orders td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+table.orders th{background:var(--soft);color:var(--muted);font-weight:600}
+.pinbox{max-width:340px;margin:80px auto;background:#fff;padding:24px;border-radius:12px;border:1px solid var(--line);text-align:center}
+@media(max-width:600px){.frow{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+</style></head><body>
+
+<header>
+  <div class="logo" id="shop">Manage Sarees</div>
+  <div class="nav">
+    <button class="primary" onclick="openForm()">+ Add Real Saree</button>
+    <button onclick="reindex()">Sync Chatbot</button>
+    <a href="/">View Shop &rarr;</a>
+  </div>
+</header>
+
+<main id="app">
+  <div class="tabs">
+    <button id="tSarees" class="on" onclick="showTab('sarees')">Sarees (<span id="scount">0</span>)</button>
+    <button id="tOrders" onclick="showTab('orders')">Orders</button>
+  </div>
+
+  <section id="secSarees"><div class="grid" id="grid"></div></section>
+  <section id="secOrders" style="display:none"><div id="ordersWrap">Loading orders...</div></section>
+</main>
+
+<div class="modal" id="m"><div class="box">
+  <button class="x" onclick="closeM()">&times;</button>
+  <h2 id="mtitle" style="margin:0 0 14px">Add Saree</h2>
+  <form id="sform">
+    <input type="hidden" id="fid">
+    <div class="preview-wrap">
+      <div class="preview" id="prev">No photo</div>
+      <div style="flex:1">
+        <label style="font-weight:600;display:block;margin-bottom:4px">Upload Real Saree Photo (JPG / PNG / WEBP)</label>
+        <input type="file" id="ffile" accept="image/*">
+        <div style="font-size:.8rem;color:var(--muted);margin-top:4px">Or paste an image URL below:</div>
+        <input id="furl" placeholder="/static/images/... or https://..." style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-top:4px">
+      </div>
+    </div>
+    <div class="field"><label>Saree Name *</label><input id="fname" required placeholder="e.g. Pure Kanjivaram Red Zari Saree"></div>
+    <div class="frow">
+      <div class="field"><label>Price (Rs) *</label><input id="fprice" type="number" min="1" required placeholder="12500"></div>
+      <div class="field"><label>Stock (Quantity) *</label><input id="fstock" type="number" min="0" required value="5"></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>Fabric</label><input id="ffabric" placeholder="Silk, Cotton, Georgette..." value="Silk"></div>
+      <div class="field"><label>Colour</label><input id="fcolor" placeholder="Red, Maroon, Royal Blue..." value="Red"></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>Occasion</label><input id="focc" placeholder="Wedding, Festive, Daily wear..." value="Wedding"></div>
+      <div class="field"><label>Work</label><input id="fwork" placeholder="Zari border, Brocade, Embroidery..." value="Zari border"></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>Length</label><input id="flen" value="6.3m with blouse piece"></div>
+      <div class="field"><label>Care</label><input id="fcare" value="Dry clean only"></div>
+    </div>
+    <button class="btn" id="saveBtn">Save Saree (Updates Shop &amp; Chatbot Live)</button>
+  </form>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
+let ALL=[], PIN=sessionStorage.getItem("admin_pin")||"", imgData="";
+
+function toast(msg,type="ok"){
+  const t=$("toast");t.textContent=msg;t.className="toast "+type;t.style.display="block";
+  clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display="none",3000);
+}
+
+async function init(){
+  const cfg=await (await fetch("/api/config")).json();
+  $("shop").textContent=(cfg.shop_name||"Saree Shop")+" · Admin";
+  if(cfg.admin_pin_required && !PIN){
+    PIN=prompt("Enter Admin PIN:")||"";
+    sessionStorage.setItem("admin_pin",PIN);
+  }
+  loadSarees();
+}
+
+async function loadSarees(){
+  ALL=await (await fetch("/api/products",{cache:"no-store"})).json();
+  $("scount").textContent=ALL.length;
+  $("grid").innerHTML=ALL.map(s=>`
+    <div class="card">
+      <div class="thumb" style="${s.image_url?`background-image:url('${esc(s.image_url)}')`:""}">
+        ${s.image_url?"":"No real photo yet"}
+        <span class="badge ${s.stock<=0?'out':''}">${s.stock<=0?'Out of stock':s.stock+' in stock'}</span>
+      </div>
+      <div class="cbody">
+        <div class="cname">${esc(s.name)}</div>
+        <div class="cmeta">${esc(s.id)} · ${esc(s.fabric)} · ${esc(s.color)}</div>
+        <div class="cprice">${rs(s.price)}</div>
+        <div class="cacts">
+          <button class="edit" onclick="openForm('${esc(s.id)}')">Edit / Photo</button>
+          <button class="del" onclick="delSaree('${esc(s.id)}','${esc(s.name)}')">Delete</button>
+        </div>
+      </div>
+    </div>`).join("")||"<p>No sarees yet. Click '+ Add Real Saree' to add your first one!</p>";
+}
+
+function showTab(t){
+  $("tSarees").classList.toggle("on",t==="sarees");
+  $("tOrders").classList.toggle("on",t==="orders");
+  $("secSarees").style.display=t==="sarees"?"block":"none";
+  $("secOrders").style.display=t==="orders"?"block":"none";
+  if(t==="orders") loadOrders();
+}
+
+async function loadOrders(){
+  const r=await fetch("/api/admin/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:PIN})});
+  if(!r.ok){$("ordersWrap").innerHTML="<p>Could not load orders (check PIN).</p>";return}
+  const list=await r.json();
+  if(!list.length){$("ordersWrap").innerHTML="<p>No orders placed yet.</p>";return}
+  $("ordersWrap").innerHTML=`<div style="overflow-x:auto"><table class="orders">
+    <thead><tr><th>Order</th><th>Time</th><th>Saree</th><th>Total</th><th>Payment</th><th>Customer</th><th>Address</th></tr></thead>
+    <tbody>${list.map(o=>`<tr>
+      <td><b>${esc(o.order_id)}</b></td><td>${esc(o.time)}</td><td>${esc(o.saree)} (x${esc(o.qty)})</td>
+      <td>${rs(o.total)}</td><td>${esc(o.payment)}<br><small>${esc(o.status)}</small></td>
+      <td>${esc(o.name)}<br>${esc(o.phone)}</td><td>${esc(o.address)}</td>
+    </tr>`).join("")}</tbody></table></div>`;
+}
+
+function openForm(id=""){
+  imgData="";$("ffile").value="";
+  const s=ALL.find(x=>x.id===id);
+  $("mtitle").textContent=s?("Edit "+s.id):"Add New Real Saree";
+  $("fid").value=s?s.id:"";
+  $("fname").value=s?s.name:"";
+  $("fprice").value=s?s.price:"";
+  $("fstock").value=s?s.stock:5;
+  $("ffabric").value=s?s.fabric:"Silk";
+  $("fcolor").value=s?s.color:"Red";
+  $("focc").value=s?s.occasion:"Wedding";
+  $("fwork").value=s?s.work:"Zari border";
+  $("flen").value=s?s.length:"6.3m with blouse piece";
+  $("fcare").value=s?s.care:"Dry clean only";
+  $("furl").value=s?s.image_url:"";
+  updatePrev(s?s.image_url:"");
+  $("m").classList.add("open");
+}
+function closeM(){$("m").classList.remove("open")}
+$("m").onclick=e=>{if(e.target.id==="m")closeM()};
+
+function updatePrev(url){
+  const p=$("prev");
+  if(url){p.style.backgroundImage=`url('${url}')`;p.textContent="";}
+  else{p.style.backgroundImage="";p.textContent="No photo";}
+}
+$("furl").oninput=()=>updatePrev($("furl").value.trim());
+
+$("ffile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{imgData=rd.result;updatePrev(imgData);};
+  rd.readAsDataURL(f);
+};
+
+$("sform").onsubmit=async e=>{
+  e.preventDefault();
+  $("saveBtn").disabled=true;$("saveBtn").textContent="Saving & syncing chatbot...";
+  try{
+    const body={
+      pin:PIN, id:$("fid").value, name:$("fname").value, price:Number($("fprice").value),
+      stock:Number($("fstock").value), fabric:$("ffabric").value, color:$("fcolor").value,
+      occasion:$("focc").value, work:$("fwork").value, length:$("flen").value, care:$("fcare").value,
+      image_url:$("furl").value.trim(), image_data:imgData
+    };
+    const r=await fetch("/api/admin/saree",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const d=await r.json();if(!r.ok)throw new Error(d.detail||"Save failed");
+    closeM();await loadSarees();
+    toast("Saved! Shop & Chatbot updated in real time.");
+  }catch(err){toast(err.message,"err")}
+  finally{$("saveBtn").disabled=false;$("saveBtn").textContent="Save Saree (Updates Shop & Chatbot Live)";}
+};
+
+async function delSaree(id,name){
+  if(!confirm(`Delete "${name}" (${id})?`))return;
+  const r=await fetch(`/api/admin/saree/${encodeURIComponent(id)}/delete`,{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:PIN})
+  });
+  if(!r.ok){const d=await r.json().catch(()=>({}));return toast(d.detail||"Delete failed","err")}
+  await loadSarees();toast("Deleted & removed from chatbot.");
+}
+
+async function reindex(){
+  toast("Syncing chatbot with CSV files...");
+  const r=await fetch("/api/admin/reindex",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:PIN})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)return toast(d.detail||"Sync failed","err");
+  toast(`Synced ${d.sarees} sarees & ${d.faqs} FAQs!`);
+}
+
+init();
+</script></body></html>

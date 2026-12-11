@@ -1,0 +1,10 @@
+streamlit
+chromadb
+sentence-transformers
+google-genai
+pandas
+python-dotenv
+fastapi
+uvicorn
+# only needed if you switch LLM_PROVIDER to claude (paid):
+# anthropic
